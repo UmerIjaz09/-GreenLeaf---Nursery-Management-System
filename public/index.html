@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursery Management — Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>🌿 GreenLeaf</h1>
+            <span>Nursery Management</span>
+        </div>
+        <nav>
+            <a href="index.html" class="active"><span class="icon">🏠</span> Dashboard</a>
+            <a href="plants.html"><span class="icon">🌱</span> Plants</a>
+            <a href="categories.html"><span class="icon">🏷️</span> Categories</a>
+            <a href="customers.html"><span class="icon">👥</span> Customers</a>
+            <a href="suppliers.html"><span class="icon">🚚</span> Suppliers</a>
+            <a href="employees.html"><span class="icon">👨‍💼</span> Employees</a>
+            <a href="orders.html"><span class="icon">📦</span> Orders</a>
+            <a href="invoices.html"><span class="icon">🧾</span> Invoices</a>
+        </nav>
+        <div class="sidebar-footer">Nursery Mangement Project</div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+        <div class="page-header">
+            <h2>Dashboard</h2>
+            <p>Welcome back! Here's what's happening at the nursery today.</p>
+        </div>
+
+        <!-- STAT CARDS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🌱</div>
+                <div class="stat-value" id="stat-plants">—</div>
+                <div class="stat-label">Total Plants</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-value" id="stat-customers">—</div>
+                <div class="stat-label">Customers</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div class="stat-value" id="stat-orders">—</div>
+                <div class="stat-label">Total Orders</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🚚</div>
+                <div class="stat-value" id="stat-suppliers">—</div>
+                <div class="stat-label">Suppliers</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👨‍💼</div>
+                <div class="stat-value" id="stat-employees">—</div>
+                <div class="stat-label">Employees</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-value" id="stat-invoices">—</div>
+                <div class="stat-label">Invoices</div>
+            </div>
+        </div>
+
+        <!-- RECENT ORDERS -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Recent Orders</h3>
+                <a href="orders.html" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Handled By</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-orders">
+                        <tr>
+                            <td colspan="6" style="text-align:center;padding:30px;color:var(--text-muted)">Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const API = 'http://localhost:3000/api';
+
+        function statusBadge(s) {
+            const map = { Completed: 'badge-green', Processing: 'badge-blue', Pending: 'badge-yellow', Cancelled: 'badge-red' };
+            return `<span class="badge ${map[s] || 'badge-gray'}">${s}</span>`;
+        }
+
+        async function loadStats() {
+            const endpoints = ['plants', 'customers', 'orders', 'suppliers', 'employees', 'invoices'];
+            const ids = ['stat-plants', 'stat-customers', 'stat-orders', 'stat-suppliers', 'stat-employees', 'stat-invoices'];
+            for (let i = 0; i < endpoints.length; i++) {
+                try {
+                    const res = await fetch(`${API}/${endpoints[i]}`);
+                    const data = await res.json();
+                    document.getElementById(ids[i]).textContent = Array.isArray(data) ? data.length : '—';
+                } catch { document.getElementById(ids[i]).textContent = '—'; }
+            }
+        }
+
+        async function loadRecentOrders() {
+            try {
+                const res = await fetch(`${API}/orders`);
+                const data = await res.json();
+                const tbody = document.getElementById('recent-orders');
+                if (!data.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-muted)">No orders yet</td></tr>'; return; }
+                tbody.innerHTML = data.slice(0, 5).map(o => `
+        <tr>
+          <td><strong>#${o.order_id}</strong></td>
+          <td>${o.customer_name}</td>
+          <td>${o.employee_name}</td>
+          <td>${o.order_date?.split('T')[0] || o.order_date}</td>
+          <td>Rs. ${parseFloat(o.total_amount).toLocaleString()}</td>
+          <td>${statusBadge(o.status)}</td>
+        </tr>`).join('');
+            } catch { document.getElementById('recent-orders').innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-muted)">Could not load orders</td></tr>'; }
+        }
+
+        loadStats();
+        loadRecentOrders();
+    </script>
+</body>
+
+</html>

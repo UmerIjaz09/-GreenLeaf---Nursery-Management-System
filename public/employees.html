@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursery Management — Employees</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>🌿 GreenLeaf</h1><span>Nursery Management</span>
+        </div>
+        <nav>
+            <a href="index.html"><span class="icon">🏠</span> Dashboard</a>
+            <a href="plants.html"><span class="icon">🌱</span> Plants</a>
+            <a href="categories.html"><span class="icon">🏷️</span> Categories</a>
+            <a href="customers.html"><span class="icon">👥</span> Customers</a>
+            <a href="suppliers.html"><span class="icon">🚚</span> Suppliers</a>
+            <a href="employees.html" class="active"><span class="icon">👨‍💼</span> Employees</a>
+            <a href="orders.html"><span class="icon">📦</span> Orders</a>
+            <a href="invoices.html"><span class="icon">🧾</span> Invoices</a>
+        </nav>
+        <div class="sidebar-footer">Semester 2 — DB Project</div>
+    </aside>
+    <main class="main">
+        <div class="page-header">
+            <h2>Employees</h2>
+            <p>Manage nursery staff and their roles.</p>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <h3>All Employees</h3>
+                <button class="btn btn-primary" onclick="openModal()">+ Add Employee</button>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Salary</th>
+                            <th>Hire Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody">
+                        <tr>
+                            <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted)">Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Add Employee</h3><button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rec-id">
+                <div class="form-grid">
+                    <div class="form-group"><label>First Name</label><input type="text" id="f-fname"></div>
+                    <div class="form-group"><label>Last Name</label><input type="text" id="f-lname"></div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group"><label>Role</label>
+                        <select id="f-role">
+                            <option>Manager</option>
+                            <option>Sales Staff</option>
+                            <option>Inventory Clerk</option>
+                            <option>Cashier</option>
+                            <option>Gardener</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Phone</label><input type="text" id="f-phone"></div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group"><label>Email</label><input type="email" id="f-email"></div>
+                    <div class="form-group"><label>Salary (Rs.)</label><input type="number" id="f-salary"></div>
+                </div>
+                <div class="form-group"><label>Hire Date</label><input type="date" id="f-hire"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveRecord()">Save</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const API = 'http://localhost:3000/api/employees'; let allData = [];
+        async function load() { const res = await fetch(API); allData = await res.json(); render(allData); }
+        function roleBadge(r) { const map = { Manager: 'badge-blue', 'Sales Staff': 'badge-green', 'Inventory Clerk': 'badge-yellow', Cashier: 'badge-brown', Gardener: 'badge-green' }; return `<span class="badge ${map[r] || 'badge-gray'}">${r}</span>`; }
+        function render(data) {
+            const tbody = document.getElementById('tbody');
+            if (!data.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">No employees found</td></tr>'; return; }
+            tbody.innerHTML = data.map(e => `<tr><td>${e.employee_id}</td><td><strong>${e.first_name} ${e.last_name}</strong></td><td>${roleBadge(e.role)}</td><td>${e.phone || '—'}</td><td style="color:var(--green-mid)">${e.email || '—'}</td><td>Rs. ${parseFloat(e.salary || 0).toLocaleString()}</td><td>${e.hire_date?.split('T')[0] || '—'}</td><td style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="edit(${e.employee_id})">Edit</button><button class="btn btn-danger btn-sm" onclick="del(${e.employee_id})">Delete</button></td></tr>`).join('');
+        }
+        function openModal(clear = true) { if (clear) { document.getElementById('modal-title').textContent = 'Add Employee'; document.getElementById('rec-id').value = '';['f-fname', 'f-lname', 'f-phone', 'f-email', 'f-salary', 'f-hire'].forEach(id => document.getElementById(id).value = ''); } document.getElementById('modal').classList.add('open'); }
+        function closeModal() { document.getElementById('modal').classList.remove('open'); }
+        function edit(id) { const e = allData.find(x => x.employee_id === id); document.getElementById('modal-title').textContent = 'Edit Employee'; document.getElementById('rec-id').value = e.employee_id; document.getElementById('f-fname').value = e.first_name; document.getElementById('f-lname').value = e.last_name; document.getElementById('f-role').value = e.role; document.getElementById('f-phone').value = e.phone || ''; document.getElementById('f-email').value = e.email || ''; document.getElementById('f-salary').value = e.salary || ''; document.getElementById('f-hire').value = e.hire_date?.split('T')[0] || ''; openModal(false); }
+        async function saveRecord() { const id = document.getElementById('rec-id').value; const body = { first_name: document.getElementById('f-fname').value, last_name: document.getElementById('f-lname').value, role: document.getElementById('f-role').value, phone: document.getElementById('f-phone').value, email: document.getElementById('f-email').value, salary: document.getElementById('f-salary').value, hire_date: document.getElementById('f-hire').value }; const url = id ? `${API}/${id}` : API; const method = id ? 'PUT' : 'POST'; await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); closeModal(); showToast(id ? 'Employee updated!' : 'Employee added!'); load(); }
+        async function del(id) { if (!confirm('Delete this employee?')) return; await fetch(`${API}/${id}`, { method: 'DELETE' }); showToast('Employee deleted!'); load(); }
+        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
+        load();
+    </script>
+</body>
+
+</html>

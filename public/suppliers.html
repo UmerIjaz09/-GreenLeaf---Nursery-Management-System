@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursery Management — Suppliers</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>🌿 GreenLeaf</h1><span>Nursery Management</span>
+        </div>
+        <nav>
+            <a href="index.html"><span class="icon">🏠</span> Dashboard</a>
+            <a href="plants.html"><span class="icon">🌱</span> Plants</a>
+            <a href="categories.html"><span class="icon">🏷️</span> Categories</a>
+            <a href="customers.html"><span class="icon">👥</span> Customers</a>
+            <a href="suppliers.html" class="active"><span class="icon">🚚</span> Suppliers</a>
+            <a href="employees.html"><span class="icon">👨‍💼</span> Employees</a>
+            <a href="orders.html"><span class="icon">📦</span> Orders</a>
+            <a href="invoices.html"><span class="icon">🧾</span> Invoices</a>
+        </nav>
+        <div class="sidebar-footer">Semester 2 — DB Project</div>
+    </aside>
+    <main class="main">
+        <div class="page-header">
+            <h2>Suppliers</h2>
+            <p>Manage your plant suppliers and contacts.</p>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <h3>All Suppliers</h3>
+                <button class="btn btn-primary" onclick="openModal()">+ Add Supplier</button>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Company</th>
+                            <th>Contact Person</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody">
+                        <tr>
+                            <td colspan="6" style="text-align:center;padding:30px;color:var(--text-muted)">Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Add Supplier</h3><button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rec-id">
+                <div class="form-group"><label>Company Name</label><input type="text" id="f-name"></div>
+                <div class="form-grid">
+                    <div class="form-group"><label>Contact Person</label><input type="text" id="f-contact"></div>
+                    <div class="form-group"><label>Phone</label><input type="text" id="f-phone"></div>
+                </div>
+                <div class="form-group"><label>Email</label><input type="email" id="f-email"></div>
+                <div class="form-group"><label>Address</label><textarea id="f-address" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveRecord()">Save</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const API = 'http://localhost:3000/api/suppliers'; let allData = [];
+        async function load() { const res = await fetch(API); allData = await res.json(); render(allData); }
+        function render(data) {
+            const tbody = document.getElementById('tbody');
+            if (!data.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">No suppliers found</td></tr>'; return; }
+            tbody.innerHTML = data.map(s => `<tr><td>${s.supplier_id}</td><td><strong>${s.name}</strong></td><td>${s.contact_person || '—'}</td><td>${s.phone || '—'}</td><td style="color:var(--green-mid)">${s.email || '—'}</td><td style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="edit(${s.supplier_id})">Edit</button><button class="btn btn-danger btn-sm" onclick="del(${s.supplier_id})">Delete</button></td></tr>`).join('');
+        }
+        function openModal(clear = true) { if (clear) { document.getElementById('modal-title').textContent = 'Add Supplier'; document.getElementById('rec-id').value = '';['f-name', 'f-contact', 'f-phone', 'f-email', 'f-address'].forEach(id => document.getElementById(id).value = ''); } document.getElementById('modal').classList.add('open'); }
+        function closeModal() { document.getElementById('modal').classList.remove('open'); }
+        function edit(id) { const s = allData.find(x => x.supplier_id === id); document.getElementById('modal-title').textContent = 'Edit Supplier'; document.getElementById('rec-id').value = s.supplier_id; document.getElementById('f-name').value = s.name; document.getElementById('f-contact').value = s.contact_person || ''; document.getElementById('f-phone').value = s.phone || ''; document.getElementById('f-email').value = s.email || ''; document.getElementById('f-address').value = s.address || ''; openModal(false); }
+        async function saveRecord() { const id = document.getElementById('rec-id').value; const body = { name: document.getElementById('f-name').value, contact_person: document.getElementById('f-contact').value, phone: document.getElementById('f-phone').value, email: document.getElementById('f-email').value, address: document.getElementById('f-address').value }; const url = id ? `${API}/${id}` : API; const method = id ? 'PUT' : 'POST'; await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); closeModal(); showToast(id ? 'Supplier updated!' : 'Supplier added!'); load(); }
+        async function del(id) { if (!confirm('Delete this supplier?')) return; await fetch(`${API}/${id}`, { method: 'DELETE' }); showToast('Supplier deleted!'); load(); }
+        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
+        load();
+    </script>
+</body>
+
+</html>

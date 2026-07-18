@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursery Management — Invoices</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>🌿 GreenLeaf</h1><span>Nursery Management</span>
+        </div>
+        <nav>
+            <a href="index.html"><span class="icon">🏠</span> Dashboard</a>
+            <a href="plants.html"><span class="icon">🌱</span> Plants</a>
+            <a href="categories.html"><span class="icon">🏷️</span> Categories</a>
+            <a href="customers.html"><span class="icon">👥</span> Customers</a>
+            <a href="suppliers.html"><span class="icon">🚚</span> Suppliers</a>
+            <a href="employees.html"><span class="icon">👨‍💼</span> Employees</a>
+            <a href="orders.html"><span class="icon">📦</span> Orders</a>
+            <a href="invoices.html" class="active"><span class="icon">🧾</span> Invoices</a>
+        </nav>
+        <div class="sidebar-footer">Semester 2 — DB Project</div>
+    </aside>
+    <main class="main">
+        <div class="page-header">
+            <h2>Invoices</h2>
+            <p>Track payments and invoice statuses.</p>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <h3>All Invoices</h3>
+                <button class="btn btn-primary" onclick="openModal()">+ New Invoice</button>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Amount Due</th>
+                            <th>Amount Paid</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody">
+                        <tr>
+                            <td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted)">Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">New Invoice</h3><button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rec-id">
+                <div class="form-grid">
+                    <div class="form-group"><label>Order ID</label><input type="number" id="f-order"
+                            placeholder="Order #"></div>
+                    <div class="form-group"><label>Issue Date</label><input type="date" id="f-issue"></div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group"><label>Due Date</label><input type="date" id="f-due"></div>
+                    <div class="form-group"><label>Amount Due (Rs.)</label><input type="number" id="f-due-amt"></div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group"><label>Amount Paid (Rs.)</label><input type="number" id="f-paid"></div>
+                    <div class="form-group"><label>Payment Method</label>
+                        <select id="f-method">
+                            <option value="">— Select —</option>
+                            <option>Cash</option>
+                            <option>Card</option>
+                            <option>Bank Transfer</option>
+                            <option>Online</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label>Payment Status</label>
+                    <select id="f-status">
+                        <option>Unpaid</option>
+                        <option>Partial</option>
+                        <option>Paid</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveRecord()">Save Invoice</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const API = 'http://localhost:3000/api/invoices'; let allData = [];
+        function payBadge(s) { const map = { Paid: 'badge-green', Partial: 'badge-yellow', Unpaid: 'badge-red' }; return `<span class="badge ${map[s] || 'badge-gray'}">${s}</span>`; }
+        async function load() {
+            const res = await fetch(API); allData = await res.json();
+            const tbody = document.getElementById('tbody');
+            if (!allData.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">No invoices found</td></tr>'; return; }
+            tbody.innerHTML = allData.map(i => `
+      <tr>
+        <td><strong>INV-${i.invoice_id}</strong></td>
+        <td>#${i.order_id}</td>
+        <td>${i.customer_name}</td>
+        <td>Rs. ${parseFloat(i.amount_due).toLocaleString()}</td>
+        <td>Rs. ${parseFloat(i.amount_paid).toLocaleString()}</td>
+        <td>${i.payment_method || '—'}</td>
+        <td>${payBadge(i.payment_status)}</td>
+        <td><button class="btn btn-outline btn-sm" onclick="edit(${i.invoice_id})">Edit</button></td>
+      </tr>`).join('');
+        }
+        function openModal(clear = true) {
+            if (clear) { document.getElementById('modal-title').textContent = 'New Invoice'; document.getElementById('rec-id').value = '';['f-order', 'f-due-amt', 'f-paid'].forEach(id => document.getElementById(id).value = ''); const today = new Date().toISOString().split('T')[0]; document.getElementById('f-issue').value = today; document.getElementById('f-due').value = ''; }
+            document.getElementById('modal').classList.add('open');
+        }
+        function closeModal() { document.getElementById('modal').classList.remove('open'); }
+        function edit(id) {
+            const i = allData.find(x => x.invoice_id === id);
+            document.getElementById('modal-title').textContent = 'Edit Invoice';
+            document.getElementById('rec-id').value = i.invoice_id;
+            document.getElementById('f-order').value = i.order_id;
+            document.getElementById('f-issue').value = i.issue_date?.split('T')[0] || '';
+            document.getElementById('f-due').value = i.due_date?.split('T')[0] || '';
+            document.getElementById('f-due-amt').value = i.amount_due;
+            document.getElementById('f-paid').value = i.amount_paid;
+            document.getElementById('f-status').value = i.payment_status;
+            document.getElementById('f-method').value = i.payment_method || '';
+            openModal(false);
+        }
+        async function saveRecord() {
+            const id = document.getElementById('rec-id').value;
+            const body = { order_id: document.getElementById('f-order').value, issue_date: document.getElementById('f-issue').value, due_date: document.getElementById('f-due').value, amount_due: document.getElementById('f-due-amt').value, amount_paid: document.getElementById('f-paid').value, payment_status: document.getElementById('f-status').value, payment_method: document.getElementById('f-method').value || null };
+            const url = id ? `${API}/${id}` : API; const method = id ? 'PUT' : 'POST';
+            await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            closeModal(); showToast(id ? 'Invoice updated!' : 'Invoice created!'); load();
+        }
+        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
+        load();
+    </script>
+</body>
+
+</html>

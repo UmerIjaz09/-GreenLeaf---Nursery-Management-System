@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nursery Management — Orders</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <h1>🌿 GreenLeaf</h1><span>Nursery Management</span>
+        </div>
+        <nav>
+            <a href="index.html"><span class="icon">🏠</span> Dashboard</a>
+            <a href="plants.html"><span class="icon">🌱</span> Plants</a>
+            <a href="categories.html"><span class="icon">🏷️</span> Categories</a>
+            <a href="customers.html"><span class="icon">👥</span> Customers</a>
+            <a href="suppliers.html"><span class="icon">🚚</span> Suppliers</a>
+            <a href="employees.html"><span class="icon">👨‍💼</span> Employees</a>
+            <a href="orders.html" class="active"><span class="icon">📦</span> Orders</a>
+            <a href="invoices.html"><span class="icon">🧾</span> Invoices</a>
+        </nav>
+        <div class="sidebar-footer">Semester 2 — DB Project</div>
+    </aside>
+    <main class="main">
+        <div class="page-header">
+            <h2>Orders</h2>
+            <p>Track and manage all customer orders.</p>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <h3>All Orders</h3>
+                <button class="btn btn-primary" onclick="openModal()">+ New Order</button>
+            </div>
+            <div class="card-body">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Handled By</th>
+                            <th>Date</th>
+                            <th>Total (Rs.)</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody">
+                        <tr>
+                            <td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted)">Loading...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">New Order</h3><button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="rec-id">
+                <div class="form-grid">
+                    <div class="form-group"><label>Customer</label><select id="f-customer"></select></div>
+                    <div class="form-group"><label>Employee</label><select id="f-employee"></select></div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group"><label>Order Date</label><input type="date" id="f-date"></div>
+                    <div class="form-group"><label>Status</label>
+                        <select id="f-status">
+                            <option>Pending</option>
+                            <option>Processing</option>
+                            <option>Completed</option>
+                            <option>Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group"><label>Total Amount (Rs.)</label><input type="number" id="f-total"
+                        placeholder="0"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveRecord()">Save Order</button>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const API = 'http://localhost:3000/api'; let allData = [];
+
+        function statusBadge(s) { const map = { Completed: 'badge-green', Processing: 'badge-blue', Pending: 'badge-yellow', Cancelled: 'badge-red' }; return `<span class="badge ${map[s] || 'badge-gray'}">${s}</span>`; }
+
+        async function load() {
+            const res = await fetch(`${API}/orders`);
+            allData = await res.json();
+            const tbody = document.getElementById('tbody');
+            if (!allData.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">No orders found</td></tr>'; return; }
+            tbody.innerHTML = allData.map(o => `
+      <tr>
+        <td><strong>#${o.order_id}</strong></td>
+        <td>${o.customer_name}</td>
+        <td>${o.employee_name}</td>
+        <td>${o.order_date?.split('T')[0] || o.order_date}</td>
+        <td>Rs. ${parseFloat(o.total_amount).toLocaleString()}</td>
+        <td>${statusBadge(o.status)}</td>
+        <td style="display:flex;gap:6px;">
+          <button class="btn btn-outline btn-sm" onclick="edit(${o.order_id})">Edit</button>
+        </td>
+      </tr>`).join('');
+        }
+
+        async function loadDropdowns() {
+            const [cRes, eRes] = await Promise.all([fetch(`${API}/customers`), fetch(`${API}/employees`)]);
+            const customers = await cRes.json(); const employees = await eRes.json();
+            document.getElementById('f-customer').innerHTML = customers.map(c => `<option value="${c.customer_id}">${c.first_name} ${c.last_name}</option>`).join('');
+            document.getElementById('f-employee').innerHTML = employees.map(e => `<option value="${e.employee_id}">${e.first_name} ${e.last_name}</option>`).join('');
+        }
+
+        function openModal(clear = true) {
+            if (clear) { document.getElementById('modal-title').textContent = 'New Order'; document.getElementById('rec-id').value = ''; document.getElementById('f-total').value = ''; document.getElementById('f-date').value = new Date().toISOString().split('T')[0]; document.getElementById('f-status').value = 'Pending'; }
+            document.getElementById('modal').classList.add('open');
+        }
+        function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+        function edit(id) {
+            const o = allData.find(x => x.order_id === id);
+            document.getElementById('modal-title').textContent = 'Edit Order';
+            document.getElementById('rec-id').value = o.order_id;
+            document.getElementById('f-status').value = o.status;
+            document.getElementById('f-total').value = o.total_amount;
+            document.getElementById('f-date').value = o.order_date?.split('T')[0] || o.order_date;
+            document.getElementById('modal').classList.add('open');
+        }
+
+        async function saveRecord() {
+            const id = document.getElementById('rec-id').value;
+            const body = { customer_id: document.getElementById('f-customer').value, employee_id: document.getElementById('f-employee').value, order_date: document.getElementById('f-date').value, status: document.getElementById('f-status').value, total_amount: document.getElementById('f-total').value };
+            const url = id ? `${API}/orders/${id}` : (`${API}/orders`);
+            const method = id ? 'PUT' : 'POST';
+            await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            closeModal(); showToast(id ? 'Order updated!' : 'Order created!'); load();
+        }
+
+        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
+
+        load();
+        loadDropdowns();
+    </script>
+</body>
+
+</html>
